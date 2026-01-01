@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X, Star, BadgeCheck } from 'lucide-react';
 import { Header } from '@/components/Header';
@@ -7,11 +7,16 @@ import { BusinessCard } from '@/components/BusinessCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { businesses, categories, cities } from '@/data/mockData';
+import { Skeleton } from '@/components/ui/skeleton';
+import { fetchBusinesses, fetchCategories, cities } from '@/lib/api';
+import { BusinessWithCategory, DbCategory } from '@/types';
 
 const Businesses = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [businesses, setBusinesses] = useState<BusinessWithCategory[]>([]);
+  const [categories, setCategories] = useState<DbCategory[]>([]);
 
   // Get initial values from URL
   const initialQuery = searchParams.get('q') || '';
@@ -25,54 +30,38 @@ const Businesses = () => {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'rating' | 'name' | 'reviews'>('rating');
 
-  const filteredBusinesses = useMemo(() => {
-    let result = [...businesses];
-
-    // Filter by search query
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      result = result.filter(
-        (b) =>
-          b.name.toLowerCase().includes(query) ||
-          b.description.toLowerCase().includes(query) ||
-          b.tags.some((t) => t.toLowerCase().includes(query))
-      );
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const data = await fetchCategories();
+        setCategories(data);
+      } catch (error) {
+        console.error('Error loading categories:', error);
+      }
     }
+    loadCategories();
+  }, []);
 
-    // Filter by city
-    if (selectedCity) {
-      result = result.filter((b) => b.city === selectedCity);
+  useEffect(() => {
+    async function loadBusinesses() {
+      setLoading(true);
+      try {
+        const data = await fetchBusinesses({
+          query: searchQuery || undefined,
+          city: selectedCity || undefined,
+          categoryId: selectedCategory || undefined,
+          minRating: minRating || undefined,
+          verified: verifiedOnly || undefined,
+          sortBy,
+        });
+        setBusinesses(data);
+      } catch (error) {
+        console.error('Error loading businesses:', error);
+      } finally {
+        setLoading(false);
+      }
     }
-
-    // Filter by category
-    if (selectedCategory) {
-      result = result.filter((b) => b.category === selectedCategory);
-    }
-
-    // Filter by rating
-    if (minRating) {
-      result = result.filter((b) => b.rating >= minRating);
-    }
-
-    // Filter by verified
-    if (verifiedOnly) {
-      result = result.filter((b) => b.isVerified);
-    }
-
-    // Sort
-    switch (sortBy) {
-      case 'rating':
-        result.sort((a, b) => b.rating - a.rating);
-        break;
-      case 'name':
-        result.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case 'reviews':
-        result.sort((a, b) => b.reviewCount - a.reviewCount);
-        break;
-    }
-
-    return result;
+    loadBusinesses();
   }, [searchQuery, selectedCity, selectedCategory, minRating, verifiedOnly, sortBy]);
 
   const clearFilters = () => {
@@ -97,7 +86,7 @@ const Businesses = () => {
               Explore Businesses
             </h1>
             <p className="text-muted-foreground">
-              {filteredBusinesses.length} businesses found
+              {businesses.length} businesses found
               {selectedCity && ` in ${selectedCity}`}
               {selectedCategory && ` • ${categories.find((c) => c.id === selectedCategory)?.name}`}
             </p>
@@ -205,7 +194,7 @@ const Businesses = () => {
                   <select
                     className="w-full h-11 rounded-xl border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as any)}
+                    onChange={(e) => setSortBy(e.target.value as 'rating' | 'name' | 'reviews')}
                   >
                     <option value="rating">Highest Rated</option>
                     <option value="reviews">Most Reviews</option>
@@ -265,10 +254,16 @@ const Businesses = () => {
                 </div>
               )}
 
-              {/* Business Grid */}
-              {filteredBusinesses.length > 0 ? (
+              {/* Loading State */}
+              {loading ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                  {filteredBusinesses.map((business) => (
+                  {[...Array(6)].map((_, i) => (
+                    <Skeleton key={i} className="h-96 rounded-xl" />
+                  ))}
+                </div>
+              ) : businesses.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                  {businesses.map((business) => (
                     <BusinessCard key={business.id} business={business} />
                   ))}
                 </div>

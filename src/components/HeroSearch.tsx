@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Search, MapPin, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { cities } from '@/data/mockData';
+import { cities } from '@/lib/api';
 
 interface HeroSearchProps {
   onSearch: (query: string, city: string) => void;

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   UtensilsCrossed, 
@@ -10,7 +11,8 @@ import {
   Building2,
   ArrowRight 
 } from 'lucide-react';
-import { categories } from '@/data/mockData';
+import { fetchCategoriesWithCount } from '@/lib/api';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   UtensilsCrossed,
@@ -24,6 +26,41 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 export function CategoryGrid() {
+  const [categories, setCategories] = useState<{ id: string; name: string; icon: string; color: string; count: number }[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const data = await fetchCategoriesWithCount();
+        setCategories(data);
+      } catch (error) {
+        console.error('Error loading categories:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
+
+  if (loading) {
+    return (
+      <section className="py-16 md:py-24">
+        <div className="container mx-auto px-4">
+          <div className="mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold mb-2">Browse by Category</h2>
+            <p className="text-muted-foreground">Explore businesses across different industries</p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+            {[...Array(8)].map((_, i) => (
+              <Skeleton key={i} className="h-40 rounded-2xl" />
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="py-16 md:py-24">
       <div className="container mx-auto px-4">

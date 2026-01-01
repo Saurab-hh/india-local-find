@@ -3,19 +3,21 @@ import { Star, MapPin, Phone, Clock, BadgeCheck, ArrowRight } from 'lucide-react
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Business } from '@/types';
+import { BusinessWithCategory } from '@/types';
 
 interface BusinessCardProps {
-  business: Business;
+  business: BusinessWithCategory;
 }
 
 export function BusinessCard({ business }: BusinessCardProps) {
+  const categoryName = business.categories?.name || 'Business';
+  
   return (
     <Card variant="interactive" className="overflow-hidden group">
       {/* Image */}
       <div className="relative h-48 overflow-hidden">
         <img
-          src={business.image}
+          src={business.image || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800'}
           alt={business.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
@@ -23,10 +25,10 @@ export function BusinessCard({ business }: BusinessCardProps) {
         
         {/* Badges */}
         <div className="absolute top-3 left-3 flex gap-2">
-          {business.isFeatured && (
+          {business.is_featured && (
             <Badge variant="accent" className="text-xs">Featured</Badge>
           )}
-          {business.isVerified && (
+          {business.is_verified && (
             <Badge variant="success" className="text-xs flex items-center gap-1">
               <BadgeCheck className="w-3 h-3" />
               Verified
@@ -38,27 +40,18 @@ export function BusinessCard({ business }: BusinessCardProps) {
         <div className="absolute bottom-3 left-3 flex items-center gap-2">
           <Badge variant="rating" className="flex items-center gap-1">
             <Star className="w-3 h-3 fill-current" />
-            {business.rating.toFixed(1)}
+            {Number(business.rating).toFixed(1)}
           </Badge>
           <span className="text-xs text-background/90">
-            ({business.reviewCount} reviews)
+            ({business.review_count} reviews)
           </span>
         </div>
-
-        {/* Open Status */}
-        {business.openNow !== undefined && (
-          <div className="absolute top-3 right-3">
-            <Badge variant={business.openNow ? 'success' : 'secondary'}>
-              {business.openNow ? 'Open Now' : 'Closed'}
-            </Badge>
-          </div>
-        )}
       </div>
 
       <CardContent className="p-5">
         {/* Category */}
         <p className="text-xs text-primary font-medium uppercase tracking-wide mb-2">
-          {business.subcategory || business.category}
+          {business.subcategory || categoryName}
         </p>
 
         {/* Name */}
@@ -86,13 +79,15 @@ export function BusinessCard({ business }: BusinessCardProps) {
         </div>
 
         {/* Tags */}
-        <div className="flex flex-wrap gap-1.5 mb-4">
-          {business.tags.slice(0, 3).map((tag) => (
-            <Badge key={tag} variant="outline" className="text-xs">
-              {tag}
-            </Badge>
-          ))}
-        </div>
+        {business.tags && business.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {business.tags.slice(0, 3).map((tag) => (
+              <Badge key={tag} variant="outline" className="text-xs">
+                {tag}
+              </Badge>
+            ))}
+          </div>
+        )}
 
         {/* Actions */}
         <div className="flex gap-2">

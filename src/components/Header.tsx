@@ -1,11 +1,21 @@
-import { Link, useLocation } from 'react-router-dom';
-import { MapPin, Search, Menu, X, User } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { MapPin, Search, Menu, X, User, LogOut, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
 
   const navLinks = [
     { name: 'Home', path: '/' },
@@ -13,6 +23,11 @@ export function Header() {
     { name: 'Products', path: '/products' },
     { name: 'Categories', path: '/categories' },
   ];
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/');
+  };
 
   return (
     <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border">
@@ -45,14 +60,45 @@ export function Header() {
 
           {/* Right Actions */}
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" className="hidden md:flex">
+            <Button variant="ghost" size="icon" className="hidden md:flex" onClick={() => navigate('/businesses')}>
               <Search className="w-5 h-5" />
             </Button>
-            <Button variant="hero-outline" size="sm" className="hidden md:flex">
-              <User className="w-4 h-4" />
-              Sign In
-            </Button>
-            <Button variant="hero" size="sm" className="hidden md:flex">
+            
+            {user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="hero-outline" size="sm" className="hidden md:flex">
+                    <User className="w-4 h-4" />
+                    Account
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem onClick={() => navigate('/dashboard')}>
+                    <Building2 className="w-4 h-4 mr-2" />
+                    My Businesses
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleSignOut}>
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Sign Out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button variant="hero-outline" size="sm" className="hidden md:flex" asChild>
+                <Link to="/auth">
+                  <User className="w-4 h-4" />
+                  Sign In
+                </Link>
+              </Button>
+            )}
+            
+            <Button 
+              variant="hero" 
+              size="sm" 
+              className="hidden md:flex"
+              onClick={() => user ? navigate('/dashboard') : navigate('/auth')}
+            >
               List Business
             </Button>
 
@@ -87,12 +133,31 @@ export function Header() {
                 </Link>
               ))}
               <div className="flex gap-2 mt-4 px-4">
-                <Button variant="hero-outline" size="sm" className="flex-1">
-                  Sign In
-                </Button>
-                <Button variant="hero" size="sm" className="flex-1">
-                  List Business
-                </Button>
+                {user ? (
+                  <>
+                    <Button variant="hero-outline" size="sm" className="flex-1" asChild>
+                      <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)}>
+                        Dashboard
+                      </Link>
+                    </Button>
+                    <Button variant="hero" size="sm" className="flex-1" onClick={handleSignOut}>
+                      Sign Out
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="hero-outline" size="sm" className="flex-1" asChild>
+                      <Link to="/auth" onClick={() => setMobileMenuOpen(false)}>
+                        Sign In
+                      </Link>
+                    </Button>
+                    <Button variant="hero" size="sm" className="flex-1" asChild>
+                      <Link to="/auth" onClick={() => setMobileMenuOpen(false)}>
+                        List Business
+                      </Link>
+                    </Button>
+                  </>
+                )}
               </div>
             </nav>
           </div>

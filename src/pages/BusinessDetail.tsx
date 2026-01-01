@@ -1,4 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { 
   Star, 
   MapPin, 
@@ -10,7 +11,6 @@ import {
   Share2,
   Heart,
   ArrowLeft,
-  Store,
   ShoppingCart
 } from 'lucide-react';
 import { Header } from '@/components/Header';
@@ -18,12 +18,34 @@ import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { businesses, products } from '@/data/mockData';
+import { Skeleton } from '@/components/ui/skeleton';
+import { fetchBusiness, fetchProducts } from '@/lib/api';
+import { BusinessWithCategory, ProductWithBusiness } from '@/types';
 
 const BusinessDetail = () => {
   const { id } = useParams();
-  const business = businesses.find((b) => b.id === id);
-  const businessProducts = products.filter((p) => p.businessId === id);
+  const [business, setBusiness] = useState<BusinessWithCategory | null>(null);
+  const [products, setProducts] = useState<ProductWithBusiness[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function load() {
+      if (!id) return;
+      try {
+        const [businessData, productsData] = await Promise.all([
+          fetchBusiness(id),
+          fetchProducts({ businessId: id }),
+        ]);
+        setBusiness(businessData);
+        setProducts(productsData);
+      } catch (error) {
+        console.error('Error loading business:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, [id]);
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-IN', {
@@ -32,6 +54,27 @@ const BusinessDetail = () => {
       maximumFractionDigits: 0,
     }).format(price);
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Header />
+        <main className="flex-1 bg-muted/30">
+          <Skeleton className="h-64 md:h-96 w-full" />
+          <div className="container mx-auto px-4 py-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 space-y-8">
+                <Skeleton className="h-48 rounded-xl" />
+                <Skeleton className="h-32 rounded-xl" />
+              </div>
+              <Skeleton className="h-96 rounded-xl" />
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   if (!business) {
     return (
@@ -50,6 +93,8 @@ const BusinessDetail = () => {
     );
   }
 
+  const categoryName = business.categories?.name || 'Business';
+
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
@@ -57,7 +102,7 @@ const BusinessDetail = () => {
         {/* Hero Image */}
         <div className="relative h-64 md:h-96 overflow-hidden">
           <img
-            src={business.image}
+            src={business.image || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800'}
             alt={business.name}
             className="w-full h-full object-cover"
           />
@@ -87,24 +132,21 @@ const BusinessDetail = () => {
           <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8">
             <div className="container mx-auto">
               <div className="flex flex-wrap items-center gap-2 mb-3">
-                {business.isVerified && (
+                {business.is_verified && (
                   <Badge variant="success" className="flex items-center gap-1">
                     <BadgeCheck className="w-3 h-3" />
                     Verified
                   </Badge>
                 )}
-                {business.isFeatured && (
+                {business.is_featured && (
                   <Badge variant="accent">Featured</Badge>
                 )}
-                <Badge variant={business.openNow ? 'success' : 'secondary'}>
-                  {business.openNow ? 'Open Now' : 'Closed'}
-                </Badge>
               </div>
               <h1 className="text-3xl md:text-4xl font-bold text-background mb-2">
                 {business.name}
               </h1>
               <p className="text-background/80 text-sm md:text-base">
-                {business.subcategory || business.category}
+                {business.subcategory || categoryName}
               </p>
             </div>
           </div>
@@ -123,13 +165,15 @@ const BusinessDetail = () => {
                   </p>
                   
                   {/* Tags */}
-                  <div className="flex flex-wrap gap-2 mt-6">
-                    {business.tags.map((tag) => (
-                      <Badge key={tag} variant="outline">
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
+                  {business.tags && business.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-6">
+                      {business.tags.map((tag) => (
+                        <Badge key={tag} variant="outline">
+                          {tag}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -139,13 +183,13 @@ const BusinessDetail = () => {
                   <h2 className="font-bold text-xl mb-4">Ratings & Reviews</h2>
                   <div className="flex items-center gap-4">
                     <div className="text-center">
-                      <div className="text-4xl font-bold text-primary">{business.rating.toFixed(1)}</div>
+                      <div className="text-4xl font-bold text-primary">{Number(business.rating).toFixed(1)}</div>
                       <div className="flex items-center gap-1 mt-1">
                         {[...Array(5)].map((_, i) => (
                           <Star
                             key={i}
                             className={`w-4 h-4 ${
-                              i < Math.floor(business.rating)
+                              i < Math.floor(Number(business.rating))
                                 ? 'text-amber-500 fill-amber-500'
                                 : 'text-muted-foreground'
                             }`}
@@ -153,7 +197,7 @@ const BusinessDetail = () => {
                         ))}
                       </div>
                       <p className="text-sm text-muted-foreground mt-1">
-                        {business.reviewCount} reviews
+                        {business.review_count} reviews
                       </p>
                     </div>
                   </div>
@@ -161,18 +205,18 @@ const BusinessDetail = () => {
               </Card>
 
               {/* Products */}
-              {businessProducts.length > 0 && (
+              {products.length > 0 && (
                 <Card>
                   <CardContent className="p-6">
                     <h2 className="font-bold text-xl mb-6">Products & Services</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {businessProducts.map((product) => (
+                      {products.map((product) => (
                         <div
                           key={product.id}
                           className="flex gap-4 p-4 rounded-xl border border-border hover:bg-muted/50 transition-colors"
                         >
                           <img
-                            src={product.image}
+                            src={product.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800'}
                             alt={product.name}
                             className="w-20 h-20 rounded-lg object-cover"
                           />
@@ -183,10 +227,10 @@ const BusinessDetail = () => {
                             </p>
                             <div className="flex items-center justify-between">
                               <span className="font-bold text-primary">
-                                {formatPrice(product.price)}
+                                {formatPrice(Number(product.price))}
                               </span>
-                              <Badge variant={product.inStock ? 'success' : 'secondary'}>
-                                {product.inStock ? 'In Stock' : 'Out of Stock'}
+                              <Badge variant={product.in_stock ? 'success' : 'secondary'}>
+                                {product.in_stock ? 'In Stock' : 'Out of Stock'}
                               </Badge>
                             </div>
                           </div>

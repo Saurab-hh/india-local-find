@@ -1,37 +1,20 @@
-export interface Business {
-  id: string;
-  name: string;
-  category: string;
-  subcategory?: string;
-  description: string;
-  address: string;
-  city: string;
-  state: string;
-  pincode: string;
-  phone: string;
-  email?: string;
-  website?: string;
-  rating: number;
-  reviewCount: number;
-  image: string;
-  isVerified: boolean;
-  isFeatured: boolean;
-  openNow?: boolean;
-  timings?: string;
-  tags: string[];
-  products?: Product[];
+import { Database } from '@/integrations/supabase/types';
+
+export type DbCategory = Database['public']['Tables']['categories']['Row'];
+export type DbBusiness = Database['public']['Tables']['businesses']['Row'];
+export type DbProduct = Database['public']['Tables']['products']['Row'];
+export type DbReview = Database['public']['Tables']['reviews']['Row'];
+
+export interface BusinessWithCategory extends DbBusiness {
+  categories?: DbCategory | null;
 }
 
-export interface Product {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  image: string;
-  businessId: string;
-  businessName: string;
-  category: string;
-  inStock: boolean;
+export interface ProductWithBusiness extends DbProduct {
+  businesses?: {
+    id: string;
+    name: string;
+    city: string;
+  } | null;
 }
 
 export interface Category {

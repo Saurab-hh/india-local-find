@@ -14,7 +14,195 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      businesses: {
+        Row: {
+          address: string
+          category_id: string | null
+          city: string
+          created_at: string
+          description: string
+          email: string | null
+          id: string
+          image: string | null
+          is_featured: boolean
+          is_verified: boolean
+          name: string
+          phone: string
+          pincode: string
+          rating: number
+          review_count: number
+          state: string
+          subcategory: string | null
+          tags: string[] | null
+          timings: string | null
+          updated_at: string
+          user_id: string
+          website: string | null
+        }
+        Insert: {
+          address: string
+          category_id?: string | null
+          city: string
+          created_at?: string
+          description: string
+          email?: string | null
+          id?: string
+          image?: string | null
+          is_featured?: boolean
+          is_verified?: boolean
+          name: string
+          phone: string
+          pincode: string
+          rating?: number
+          review_count?: number
+          state: string
+          subcategory?: string | null
+          tags?: string[] | null
+          timings?: string | null
+          updated_at?: string
+          user_id: string
+          website?: string | null
+        }
+        Update: {
+          address?: string
+          category_id?: string | null
+          city?: string
+          created_at?: string
+          description?: string
+          email?: string | null
+          id?: string
+          image?: string | null
+          is_featured?: boolean
+          is_verified?: boolean
+          name?: string
+          phone?: string
+          pincode?: string
+          rating?: number
+          review_count?: number
+          state?: string
+          subcategory?: string | null
+          tags?: string[] | null
+          timings?: string | null
+          updated_at?: string
+          user_id?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "businesses_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      categories: {
+        Row: {
+          color: string
+          created_at: string
+          icon: string
+          id: string
+          name: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          business_id: string
+          category: string | null
+          created_at: string
+          description: string
+          id: string
+          image: string | null
+          in_stock: boolean
+          name: string
+          price: number
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          category?: string | null
+          created_at?: string
+          description: string
+          id?: string
+          image?: string | null
+          in_stock?: boolean
+          name: string
+          price: number
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          category?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          image?: string | null
+          in_stock?: boolean
+          name?: string
+          price?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reviews: {
+        Row: {
+          business_id: string
+          comment: string | null
+          created_at: string
+          id: string
+          rating: number
+          user_id: string
+        }
+        Insert: {
+          business_id: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rating: number
+          user_id: string
+        }
+        Update: {
+          business_id?: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rating?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

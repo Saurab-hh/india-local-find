@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, SlidersHorizontal, Store, ShoppingCart } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -6,9 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { products, categories } from '@/data/mockData';
+import { Skeleton } from '@/components/ui/skeleton';
+import { fetchProducts, fetchCategories } from '@/lib/api';
+import { ProductWithBusiness, DbCategory } from '@/types';
 
 const Products = () => {
+  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState<ProductWithBusiness[]>([]);
+  const [categories, setCategories] = useState<DbCategory[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [priceRange, setPriceRange] = useState<'all' | 'under5k' | '5k-50k' | 'above50k'>('all');
@@ -23,44 +28,53 @@ const Products = () => {
     }).format(price);
   };
 
-  const filteredProducts = useMemo(() => {
-    let result = [...products];
-
-    // Filter by search query
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.name.toLowerCase().includes(query) ||
-          p.description.toLowerCase().includes(query) ||
-          p.businessName.toLowerCase().includes(query)
-      );
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const data = await fetchCategories();
+        setCategories(data);
+      } catch (error) {
+        console.error('Error loading categories:', error);
+      }
     }
+    loadCategories();
+  }, []);
 
-    // Filter by category
-    if (selectedCategory) {
-      result = result.filter((p) => p.category === selectedCategory);
+  useEffect(() => {
+    async function loadProducts() {
+      setLoading(true);
+      try {
+        let minPrice: number | undefined;
+        let maxPrice: number | undefined;
+        
+        switch (priceRange) {
+          case 'under5k':
+            maxPrice = 5000;
+            break;
+          case '5k-50k':
+            minPrice = 5000;
+            maxPrice = 50000;
+            break;
+          case 'above50k':
+            minPrice = 50000;
+            break;
+        }
+
+        const data = await fetchProducts({
+          query: searchQuery || undefined,
+          categoryName: selectedCategory || undefined,
+          minPrice,
+          maxPrice,
+          inStock: inStockOnly || undefined,
+        });
+        setProducts(data);
+      } catch (error) {
+        console.error('Error loading products:', error);
+      } finally {
+        setLoading(false);
+      }
     }
-
-    // Filter by price range
-    switch (priceRange) {
-      case 'under5k':
-        result = result.filter((p) => p.price < 5000);
-        break;
-      case '5k-50k':
-        result = result.filter((p) => p.price >= 5000 && p.price <= 50000);
-        break;
-      case 'above50k':
-        result = result.filter((p) => p.price > 50000);
-        break;
-    }
-
-    // Filter by stock
-    if (inStockOnly) {
-      result = result.filter((p) => p.inStock);
-    }
-
-    return result;
+    loadProducts();
   }, [searchQuery, selectedCategory, priceRange, inStockOnly]);
 
   return (
@@ -111,7 +125,7 @@ const Products = () => {
                   >
                     <option value="">All Categories</option>
                     {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>{cat.name}</option>
+                      <option key={cat.id} value={cat.name}>{cat.name}</option>
                     ))}
                   </select>
                 </div>
@@ -128,7 +142,7 @@ const Products = () => {
                     ].map((option) => (
                       <button
                         key={option.value}
-                        onClick={() => setPriceRange(option.value as any)}
+                        onClick={() => setPriceRange(option.value as typeof priceRange)}
                         className={`w-full h-10 rounded-lg border text-sm text-left px-4 transition-colors ${
                           priceRange === option.value
                             ? 'bg-primary text-primary-foreground border-primary'
@@ -173,22 +187,28 @@ const Products = () => {
 
               {/* Results Count */}
               <p className="text-muted-foreground mb-6">
-                Showing {filteredProducts.length} products
+                Showing {products.length} products
               </p>
 
-              {/* Product Grid */}
-              {filteredProducts.length > 0 ? (
+              {/* Loading State */}
+              {loading ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                  {filteredProducts.map((product) => (
+                  {[...Array(6)].map((_, i) => (
+                    <Skeleton key={i} className="h-80 rounded-xl" />
+                  ))}
+                </div>
+              ) : products.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                  {products.map((product) => (
                     <Card key={product.id} variant="interactive" className="overflow-hidden group">
                       {/* Image */}
                       <div className="relative h-52 overflow-hidden bg-muted">
                         <img
-                          src={product.image}
+                          src={product.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800'}
                           alt={product.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
-                        {!product.inStock && (
+                        {!product.in_stock && (
                           <div className="absolute inset-0 bg-foreground/50 flex items-center justify-center">
                             <Badge variant="secondary">Out of Stock</Badge>
                           </div>
@@ -197,10 +217,12 @@ const Products = () => {
 
                       <CardContent className="p-5">
                         {/* Business Name */}
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
-                          <Store className="w-3 h-3" />
-                          <span>{product.businessName}</span>
-                        </div>
+                        {product.businesses && (
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
+                            <Store className="w-3 h-3" />
+                            <span>{product.businesses.name}</span>
+                          </div>
+                        )}
 
                         {/* Product Name */}
                         <h3 className="font-bold text-lg mb-1 line-clamp-1 group-hover:text-primary transition-colors">
@@ -215,9 +237,9 @@ const Products = () => {
                         {/* Price & Action */}
                         <div className="flex items-center justify-between">
                           <span className="text-xl font-bold text-primary">
-                            {formatPrice(product.price)}
+                            {formatPrice(Number(product.price))}
                           </span>
-                          <Button variant="hero" size="sm" disabled={!product.inStock}>
+                          <Button variant="hero" size="sm" disabled={!product.in_stock}>
                             <ShoppingCart className="w-4 h-4" />
                             Enquire
                           </Button>
